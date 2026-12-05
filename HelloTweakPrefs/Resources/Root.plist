@@ -46,8 +46,30 @@
                         <key>showValue</key>
                         <true/>
                 </dict>
+                <dict>
+                        <key>cell</key>
+                        <string>PSGroupCell</string>
+                        <key>label</key>
+                        <string>Slider text</string>
+                        <key>footerText</key>
+                        <string>Replaces the text on the unlock slider. Leave empty for the stock text. Press return when done, then lock and wake the phone.</string>
+                </dict>
+                <dict>
+                        <key>cell</key>
+                        <string>PSEditTextCell</string>
+                        <key>default</key>
+                        <string></string>
+                        <key>defaults</key>
+                        <string>com.theranguy.hellotweak</string>
+                        <key>key</key>
+                        <string>SliderText</string>
+                        <key>label</key>
+                        <string>Text</string>
+                        <key>placeholder</key>
+                        <string>slide to unlock</string>
+                </dict>
         </array>
         <key>title</key>
-        <string>Clock Seconds</string>
+        <string>Lock Screen Tweaks</string>
 </dict>
 </plist>

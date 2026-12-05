@@ -13,6 +13,10 @@ static char kTimerKey;
 static NSDateFormatter *sFormatter;
 static BOOL sApplied = NO;   // are we currently showing our seconds text?
 
+static NSDictionary *loadPrefs(void) {
+    return [NSDictionary dictionaryWithContentsOfFile:kPrefsPath];
+}
+
 static NSString *timeStringWithSeconds(void) {
     if (!sFormatter) sFormatter = [[NSDateFormatter alloc] init];
     NSLocale *loc = [NSLocale currentLocale];
@@ -29,8 +33,7 @@ static void applySeconds(id dateView) {
     UIView *label = object_getIvar(dateView, iv);
     if (!label) return;
 
-    // Read settings (defaults apply until the user touches Settings)
-    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:kPrefsPath];
+    NSDictionary *prefs = loadPrefs();
     id enabledObj = [prefs objectForKey:@"ShowSeconds"];
     id scaleObj = [prefs objectForKey:@"ClockScale"];
     BOOL enabled = enabledObj ? [enabledObj boolValue] : YES;
@@ -92,6 +95,21 @@ static void applySeconds(id dateView) {
 %new
 - (void)hello_tick {
     applySeconds(self);
+}
+
+%end
+
+// Lock slider text: empty setting means "leave the stock text alone"
+%hook SBAwayLockBar
+
+- (void)setLabel:(id)label {
+    NSString *custom = [loadPrefs() objectForKey:@"SliderText"];
+    if ([label isKindOfClass:[NSString class]] &&
+        [custom isKindOfClass:[NSString class]] && custom.length > 0) {
+        %orig(custom);
+    } else {
+        %orig;
+    }
 }
 
 %end

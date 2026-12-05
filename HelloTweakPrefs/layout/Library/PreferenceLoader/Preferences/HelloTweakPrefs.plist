@@ -15,7 +15,7 @@
                 <key>isController</key>
                 <true/>
                 <key>label</key>
-                <string>Clock Seconds</string>
+                <string>Lock Screen Tweaks</string>
         </dict>
 </dict>
 </plist>
