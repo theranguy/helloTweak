@@ -12,3 +12,5 @@ HelloTweak_CFLAGS = -fobjc-arc
 HelloTweak_LDFLAGS = -Wl,-U,_memset
 
 include $(THEOS_MAKE_PATH)/tweak.mk
+SUBPROJECTS += HelloTweakPrefs
+include $(THEOS_MAKE_PATH)/aggregate.mk

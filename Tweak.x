@@ -1,15 +1,17 @@
 #import <objc/runtime.h>
 
-// Our own declarations, so the compiler knows the %new methods exist
+// Our own declarations, so the compiler knows these methods exist
 @interface SBAwayDateView : UIView
+- (void)updateClock;
 - (void)hello_startTimer;
 - (void)hello_stopTimer;
 - (void)hello_tick;
 @end
 
+static NSString *const kPrefsPath = @"/var/mobile/Library/Preferences/com.theranguy.hellotweak.plist";
 static char kTimerKey;
 static NSDateFormatter *sFormatter;
-static CGFloat const kClockScale = 0.85;   // tune: 1.0 = unchanged
+static BOOL sApplied = NO;   // are we currently showing our seconds text?
 
 static NSString *timeStringWithSeconds(void) {
     if (!sFormatter) sFormatter = [[NSDateFormatter alloc] init];
@@ -27,13 +29,28 @@ static void applySeconds(id dateView) {
     UIView *label = object_getIvar(dateView, iv);
     if (!label) return;
 
-    // Scale the label's view instead of its font (TPLCDTextView has no font getter).
-    // Only set the transform when it differs, to avoid pointless relayout every tick.
-    if (fabs(label.transform.a - kClockScale) > 0.001) {
-        label.transform = CGAffineTransformMakeScale(kClockScale, kClockScale);
-        NSLog(@"[HelloTweak] clock label scaled to %.2f", kClockScale);
+    // Read settings (defaults apply until the user touches Settings)
+    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:kPrefsPath];
+    id enabledObj = [prefs objectForKey:@"ShowSeconds"];
+    id scaleObj = [prefs objectForKey:@"ClockScale"];
+    BOOL enabled = enabledObj ? [enabledObj boolValue] : YES;
+    CGFloat scale = scaleObj ? [scaleObj floatValue] : 0.85f;
+    scale = MAX(0.5f, MIN(1.0f, scale));
+
+    if (!enabled) {
+        if (sApplied) {
+            // Switched off: undo our changes and let the stock clock redraw itself
+            sApplied = NO;
+            label.transform = CGAffineTransformIdentity;
+            [(SBAwayDateView *)dateView updateClock];
+        }
+        return;
     }
 
+    sApplied = YES;
+    if (fabs(label.transform.a - scale) > 0.001) {
+        label.transform = CGAffineTransformMakeScale(scale, scale);
+    }
     [(id)label setText:timeStringWithSeconds()];
 }
 
@@ -61,7 +78,6 @@ static void applySeconds(id dateView) {
                                                 selector:@selector(hello_tick)
                                                 userInfo:nil repeats:YES];
     objc_setAssociatedObject(self, &kTimerKey, t, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    NSLog(@"[HelloTweak] timer started");
     applySeconds(self);
 }
 
@@ -71,7 +87,6 @@ static void applySeconds(id dateView) {
     if (!t) return;
     [t invalidate];
     objc_setAssociatedObject(self, &kTimerKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    NSLog(@"[HelloTweak] timer stopped");
 }
 
 %new

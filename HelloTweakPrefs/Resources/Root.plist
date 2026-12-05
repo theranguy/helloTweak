@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+        <key>items</key>
+        <array>
+                <dict>
+                        <key>cell</key>
+                        <string>PSGroupCell</string>
+                        <key>label</key>
+                        <string>Lock screen clock</string>
+                        <key>footerText</key>
+                        <string>Changes apply within a second while the lock screen is showing.</string>
+                </dict>
+                <dict>
+                        <key>cell</key>
+                        <string>PSSwitchCell</string>
+                        <key>default</key>
+                        <true/>
+                        <key>defaults</key>
+                        <string>com.theranguy.hellotweak</string>
+                        <key>key</key>
+                        <string>ShowSeconds</string>
+                        <key>label</key>
+                        <string>Show seconds</string>
+                </dict>
+                <dict>
+                        <key>cell</key>
+                        <string>PSGroupCell</string>
+                        <key>label</key>
+                        <string>Clock size</string>
+                </dict>
+                <dict>
+                        <key>cell</key>
+                        <string>PSSliderCell</string>
+                        <key>default</key>
+                        <real>0.85</real>
+                        <key>defaults</key>
+                        <string>com.theranguy.hellotweak</string>
+                        <key>key</key>
+                        <string>ClockScale</string>
+                        <key>min</key>
+                        <real>0.5</real>
+                        <key>max</key>
+                        <real>1.0</real>
+                        <key>showValue</key>
+                        <true/>
+                </dict>
+        </array>
+        <key>title</key>
+        <string>Clock Seconds</string>
+</dict>
+</plist>
