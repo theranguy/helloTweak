@@ -9,6 +9,7 @@
 
 static char kTimerKey;
 static NSDateFormatter *sFormatter;
+static CGFloat const kClockScale = 0.85;   // tune: 1.0 = unchanged
 
 static NSString *timeStringWithSeconds(void) {
     if (!sFormatter) sFormatter = [[NSDateFormatter alloc] init];
@@ -20,39 +21,20 @@ static NSString *timeStringWithSeconds(void) {
     return [sFormatter stringFromDate:[NSDate date]];
 }
 
-static CGFloat const kClockScale = 0.85;   // tune: 1.0 = unchanged
-
 static void applySeconds(id dateView) {
     Ivar iv = class_getInstanceVariable([dateView class], "_timeLabel");
     if (!iv) return;
-    id label = object_getIvar(dateView, iv);
+    UIView *label = object_getIvar(dateView, iv);
     if (!label) return;
 
-    static CGFloat baseSize = 0;
-    if ([label respondsToSelector:@selector(font)]) {
-        UIFont *font = [label font];
-        if (font) {
-            if (baseSize == 0) {
-                baseSize = font.pointSize;
-                NSLog(@"[HelloTweak] clock font %@ size %.1f", font.fontName, baseSize);
-            }
-            CGFloat target = baseSize * kClockScale;
-            if (fabs(font.pointSize - target) > 0.5) {
-                [label setFont:[font fontWithSize:target]];
-            }
-        }
-    } else {
-        NSLog(@"[HelloTweak] label has no font getter");
+    // Scale the label's view instead of its font (TPLCDTextView has no font getter).
+    // Only set the transform when it differs, to avoid pointless relayout every tick.
+    if (fabs(label.transform.a - kClockScale) > 0.001) {
+        label.transform = CGAffineTransformMakeScale(kClockScale, kClockScale);
+        NSLog(@"[HelloTweak] clock label scaled to %.2f", kClockScale);
     }
 
-    [label setText:timeStringWithSeconds()];
-}
-
-static void applySeconds(id dateView) {
-    Ivar iv = class_getInstanceVariable([dateView class], "_timeLabel");
-    if (!iv) return;
-    id label = object_getIvar(dateView, iv);
-    if (label) [label setText:timeStringWithSeconds()];
+    [(id)label setText:timeStringWithSeconds()];
 }
 
 %hook SBAwayDateView
