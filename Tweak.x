@@ -8,6 +8,9 @@
 - (void)hello_tick;
 @end
 
+@interface SBAwayLockBar : UIView
+@end
+
 static NSString *const kPrefsPath = @"/var/mobile/Library/Preferences/com.theranguy.hellotweak.plist";
 static char kTimerKey;
 static NSDateFormatter *sFormatter;
@@ -15,6 +18,16 @@ static BOOL sApplied = NO;   // are we currently showing our seconds text?
 
 static NSDictionary *loadPrefs(void) {
     return [NSDictionary dictionaryWithContentsOfFile:kPrefsPath];
+}
+
+static void dumpTree(UIView *v, int depth) {
+    NSString *indent = [@"" stringByPaddingToLength:depth * 2 withString:@" " startingAtIndex:0];
+    id text = [v respondsToSelector:@selector(text)] ? [(id)v text] : nil;
+    NSLog(@"[HelloTweak] %@%s frame=%@ text=%@ setFont=%d font=%d",
+          indent, class_getName([v class]), NSStringFromCGRect(v.frame), text,
+          (int)[v respondsToSelector:@selector(setFont:)],
+          (int)[v respondsToSelector:@selector(font)]);
+    for (UIView *s in v.subviews) dumpTree(s, depth + 1);
 }
 
 static NSString *timeStringWithSeconds(void) {
@@ -109,6 +122,14 @@ static void applySeconds(id dateView) {
         %orig(custom);
     } else {
         %orig;
+    }
+
+    // Diagnostic: log the view tree twice, then stop
+    static int dumps = 0;
+    if (dumps < 2) {
+        dumps++;
+        NSLog(@"[HelloTweak] lock bar tree, dump %d:", dumps);
+        dumpTree(self, 0);
     }
 }
 
