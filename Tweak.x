@@ -1,6 +1,6 @@
 #import <objc/runtime.h>
 
-// Our own declarations, so the compiler knows these methods exist
+// Our own declarations, so the compiler knows these classes and methods exist
 @interface SBAwayDateView : UIView
 - (void)updateClock;
 - (void)hello_startTimer;
@@ -11,6 +11,9 @@
 @interface SBAwayLockBar : UIView
 @end
 
+@interface TPLockTextView : UIView
+@end
+
 static NSString *const kPrefsPath = @"/var/mobile/Library/Preferences/com.theranguy.hellotweak.plist";
 static char kTimerKey;
 static NSDateFormatter *sFormatter;
@@ -18,44 +21,6 @@ static BOOL sApplied = NO;   // are we currently showing our seconds text?
 
 static NSDictionary *loadPrefs(void) {
     return [NSDictionary dictionaryWithContentsOfFile:kPrefsPath];
-}
-
-// One-time diagnostic: what does TPLockTextView expose?
-static void dumpClassOnce(const char *name) {
-    static BOOL done = NO;
-    if (done) return;
-    done = YES;
-    Class c = objc_getClass(name);
-    if (!c) { NSLog(@"[HelloTweak] class %s not found", name); return; }
-    for (Class k = c; k && k != [UIView class]; k = class_getSuperclass(k)) {
-        NSLog(@"[HelloTweak] == %s", class_getName(k));
-        unsigned int n = 0;
-        Method *m = class_copyMethodList(k, &n);
-        for (unsigned int i = 0; i < n; i++) {
-            NSLog(@"[HelloTweak]   - %s  %s", sel_getName(method_getName(m[i])), method_getTypeEncoding(m[i]));
-        }
-        free(m);
-    }
-}
-
-static UIView *findLockText(UIView *v) {
-    if ([NSStringFromClass([v class]) isEqualToString:@"TPLockTextView"]) return v;
-    for (UIView *s in v.subviews) {
-        UIView *r = findLockText(s);
-        if (r) return r;
-    }
-    return nil;
-}
-
-static void applySliderScale(UIView *bar) {
-    UIView *textView = findLockText(bar);
-    if (!textView) return;
-    id scaleObj = [loadPrefs() objectForKey:@"SliderTextScale"];
-    CGFloat scale = scaleObj ? [scaleObj floatValue] : 1.0f;
-    scale = MAX(0.6f, MIN(1.6f, scale));
-    if (fabs(textView.transform.a - scale) > 0.001) {
-        textView.transform = CGAffineTransformMakeScale(scale, scale);
-    }
 }
 
 static NSString *timeStringWithSeconds(void) {
@@ -140,20 +105,30 @@ static void applySeconds(id dateView) {
 
 %end
 
-// Lock slider: custom text (empty = stock) and a user-set text size
+// Lock slider text: empty setting means "leave the stock text alone"
 %hook SBAwayLockBar
 
 - (void)setLabel:(id)label {
+    NSLog(@"[HelloTweak] setLabel: <%@>", label);
     NSString *custom = [loadPrefs() objectForKey:@"SliderText"];
-    if ([label isKindOfClass:[NSString class]] &&
+    if ([label isKindOfClass:[NSString class]] && [(NSString *)label length] > 0 &&
         [custom isKindOfClass:[NSString class]] && custom.length > 0) {
         %orig(custom);
     } else {
         %orig;
     }
-    // The lock screen clears and recreates the text view, so scale it after every set
-    applySliderScale(self);
-    dumpClassOnce("TPLockTextView");
+}
+
+%end
+
+// Diagnostic: stock behaviour, logging each size the lock screen tries and the frame it gets
+%hook TPLockTextView
+
+- (id)initWithLabel:(id)label fontSize:(float)size trackWidthDelta:(float)delta {
+    id r = %orig;
+    NSLog(@"[HelloTweak] TPLockTextView init: label=%@ size=%.2f delta=%.2f frame=%@",
+          label, size, delta, NSStringFromCGRect([(UIView *)r frame]));
+    return r;
 }
 
 %end
