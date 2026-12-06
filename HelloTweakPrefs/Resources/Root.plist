@@ -52,7 +52,7 @@
                         <key>label</key>
                         <string>Slider text</string>
                         <key>footerText</key>
-                        <string>Replaces the text on the unlock slider. Leave empty for the stock text. Press return when done, then lock and wake the phone.</string>
+                        <string>Replaces the text on the unlock slider. Leave empty for the stock text. Press return when done, go back to the Settings list, then lock the phone.</string>
                 </dict>
                 <dict>
                         <key>cell</key>
@@ -74,7 +74,7 @@
                         <key>label</key>
                         <string>Slider text size</string>
                         <key>footerText</key>
-                        <string>Applies on the next lock and wake. 1.0 is the stock size.</string>
+                        <string>Go back to the Settings list, then lock the phone. 1.0 is the stock size.</string>
                 </dict>
                 <dict>
                         <key>cell</key>
