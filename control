@@ -1,8 +1,8 @@
 Package: com.theranguy.hellotweak
-Name: HelloTweak
-Version: 0.0.1
+Name: Lock Screen Tweaks
+Version: 1.0.0
 Architecture: iphoneos-arm
-Description: An awesome MobileSubstrate tweak!
+Description: Seconds on the lock screen clock and custom text and size for the unlock slider, configurable in Settings.
 Maintainer: theranguy
 Author: theranguy
 Section: Tweaks

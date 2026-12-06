@@ -17,7 +17,8 @@
 static NSString *const kPrefsPath = @"/var/mobile/Library/Preferences/com.theranguy.hellotweak.plist";
 static char kTimerKey;
 static NSDateFormatter *sFormatter;
-static BOOL sApplied = NO;   // are we currently showing our seconds text?
+static BOOL sApplied = NO;        // are we currently showing our seconds text?
+static NSString *sLockLabel = nil;   // last non-empty stock label the lock bar was given
 
 static NSDictionary *loadPrefs(void) {
     return [NSDictionary dictionaryWithContentsOfFile:kPrefsPath];
@@ -105,30 +106,38 @@ static void applySeconds(id dateView) {
 
 %end
 
-// Lock slider text: empty setting means "leave the stock text alone"
+// The lock bar keeps seeing the stock label; we only remember what it is
 %hook SBAwayLockBar
 
 - (void)setLabel:(id)label {
-    NSLog(@"[HelloTweak] setLabel: <%@>", label);
-    NSString *custom = [loadPrefs() objectForKey:@"SliderText"];
-    if ([label isKindOfClass:[NSString class]] && [(NSString *)label length] > 0 &&
-        [custom isKindOfClass:[NSString class]] && custom.length > 0) {
-        %orig(custom);
-    } else {
-        %orig;
+    if ([label isKindOfClass:[NSString class]] && [(NSString *)label length] > 0) {
+        sLockLabel = [(NSString *)label copy];
     }
+    %orig;
 }
 
 %end
 
-// Diagnostic: stock behaviour, logging each size the lock screen tries and the frame it gets
+// Custom text and size are applied when a text view is created for the stock lock label
 %hook TPLockTextView
 
 - (id)initWithLabel:(id)label fontSize:(float)size trackWidthDelta:(float)delta {
-    id r = %orig;
-    NSLog(@"[HelloTweak] TPLockTextView init: label=%@ size=%.2f delta=%.2f frame=%@",
-          label, size, delta, NSStringFromCGRect([(UIView *)r frame]));
-    return r;
+    id newLabel = label;
+    float newSize = size;
+    BOOL isLockLabel = sLockLabel && [label isKindOfClass:[NSString class]] &&
+                       [(NSString *)label isEqualToString:sLockLabel];
+    if (isLockLabel) {
+        NSDictionary *prefs = loadPrefs();
+        NSString *custom = [prefs objectForKey:@"SliderText"];
+        if ([custom isKindOfClass:[NSString class]] && custom.length > 0) {
+            newLabel = custom;
+        }
+        id scaleObj = [prefs objectForKey:@"SliderTextScale"];
+        float scale = scaleObj ? [scaleObj floatValue] : 1.0f;
+        scale = MAX(0.6f, MIN(1.6f, scale));
+        newSize = size * scale;
+    }
+    return %orig(newLabel, newSize, delta);
 }
 
 %end
