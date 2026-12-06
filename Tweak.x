@@ -20,14 +20,42 @@ static NSDictionary *loadPrefs(void) {
     return [NSDictionary dictionaryWithContentsOfFile:kPrefsPath];
 }
 
-static void dumpTree(UIView *v, int depth) {
-    NSString *indent = [@"" stringByPaddingToLength:depth * 2 withString:@" " startingAtIndex:0];
-    id text = [v respondsToSelector:@selector(text)] ? [(id)v text] : nil;
-    NSLog(@"[HelloTweak] %@%s frame=%@ text=%@ setFont=%d font=%d",
-          indent, class_getName([v class]), NSStringFromCGRect(v.frame), text,
-          (int)[v respondsToSelector:@selector(setFont:)],
-          (int)[v respondsToSelector:@selector(font)]);
-    for (UIView *s in v.subviews) dumpTree(s, depth + 1);
+// One-time diagnostic: what does TPLockTextView expose?
+static void dumpClassOnce(const char *name) {
+    static BOOL done = NO;
+    if (done) return;
+    done = YES;
+    Class c = objc_getClass(name);
+    if (!c) { NSLog(@"[HelloTweak] class %s not found", name); return; }
+    for (Class k = c; k && k != [UIView class]; k = class_getSuperclass(k)) {
+        NSLog(@"[HelloTweak] == %s", class_getName(k));
+        unsigned int n = 0;
+        Method *m = class_copyMethodList(k, &n);
+        for (unsigned int i = 0; i < n; i++) {
+            NSLog(@"[HelloTweak]   - %s  %s", sel_getName(method_getName(m[i])), method_getTypeEncoding(m[i]));
+        }
+        free(m);
+    }
+}
+
+static UIView *findLockText(UIView *v) {
+    if ([NSStringFromClass([v class]) isEqualToString:@"TPLockTextView"]) return v;
+    for (UIView *s in v.subviews) {
+        UIView *r = findLockText(s);
+        if (r) return r;
+    }
+    return nil;
+}
+
+static void applySliderScale(UIView *bar) {
+    UIView *textView = findLockText(bar);
+    if (!textView) return;
+    id scaleObj = [loadPrefs() objectForKey:@"SliderTextScale"];
+    CGFloat scale = scaleObj ? [scaleObj floatValue] : 1.0f;
+    scale = MAX(0.6f, MIN(1.6f, scale));
+    if (fabs(textView.transform.a - scale) > 0.001) {
+        textView.transform = CGAffineTransformMakeScale(scale, scale);
+    }
 }
 
 static NSString *timeStringWithSeconds(void) {
@@ -112,7 +140,7 @@ static void applySeconds(id dateView) {
 
 %end
 
-// Lock slider text: empty setting means "leave the stock text alone"
+// Lock slider: custom text (empty = stock) and a user-set text size
 %hook SBAwayLockBar
 
 - (void)setLabel:(id)label {
@@ -123,14 +151,9 @@ static void applySeconds(id dateView) {
     } else {
         %orig;
     }
-
-    // Diagnostic: log the view tree twice, then stop
-    static int dumps = 0;
-    if (dumps < 2) {
-        dumps++;
-        NSLog(@"[HelloTweak] lock bar tree, dump %d:", dumps);
-        dumpTree(self, 0);
-    }
+    // The lock screen clears and recreates the text view, so scale it after every set
+    applySliderScale(self);
+    dumpClassOnce("TPLockTextView");
 }
 
 %end

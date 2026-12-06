@@ -68,6 +68,30 @@
                         <key>placeholder</key>
                         <string>slide to unlock</string>
                 </dict>
+                <dict>
+                        <key>cell</key>
+                        <string>PSGroupCell</string>
+                        <key>label</key>
+                        <string>Slider text size</string>
+                        <key>footerText</key>
+                        <string>Applies on the next lock and wake. 1.0 is the stock size.</string>
+                </dict>
+                <dict>
+                        <key>cell</key>
+                        <string>PSSliderCell</string>
+                        <key>default</key>
+                        <real>1.0</real>
+                        <key>defaults</key>
+                        <string>com.theranguy.hellotweak</string>
+                        <key>key</key>
+                        <string>SliderTextScale</string>
+                        <key>min</key>
+                        <real>0.6</real>
+                        <key>max</key>
+                        <real>1.6</real>
+                        <key>showValue</key>
+                        <true/>
+                </dict>
         </array>
         <key>title</key>
         <string>Lock Screen Tweaks</string>
